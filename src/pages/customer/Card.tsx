@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { getDeviceId } from '../../utils/identity';
-import { Loader2, Star, Coffee, AlertCircle, Plus, X, Save } from 'lucide-react';
+import { Loader2, Star, Coffee, AlertCircle, Plus, X } from 'lucide-react';
 
 const CustomerCard = () => {
     const { slug } = useParams<{ slug: string }>();
@@ -101,7 +101,7 @@ const CustomerCard = () => {
             if (!data.success) throw new Error(data.message || "Failed to add stamp");
 
             // Update local state
-            setCard(prev => ({
+            setCard((prev: any) => ({
                 ...prev,
                 stamps_current: data.new_balance,
                 stamps_lifetime: (prev.stamps_lifetime || 0) + 1
@@ -129,7 +129,7 @@ const CustomerCard = () => {
             if (error) throw error;
             setShowEmailModal(false);
             // Hide the prompt in future
-            setCard(prev => ({ ...prev, email: email }));
+            setCard((prev: any) => ({ ...prev, email: email }));
         } catch (err) {
             console.error(err);
         } finally {

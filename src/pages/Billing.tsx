@@ -4,7 +4,7 @@ import { Zap, Check, CreditCard, Calendar } from 'lucide-react';
 
 const Billing = () => {
     const [subscription, setSubscription] = useState<string>("free");
-    const [loading, setLoading] = useState(true);
+
 
     useEffect(() => {
         const fetchSubscription = async () => {
