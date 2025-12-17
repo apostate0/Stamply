@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
     Star, Zap, Rocket, PlayCircle, Heart, Coffee, Utensils, Scissors, Dumbbell,
-    Timer, BarChart3, Flame, Check, Trash2, ThumbsUp, MessageCircle, Menu
+    Timer, BarChart3, Flame, Check, Trash2, ThumbsUp, MessageCircle, Menu, X
 } from 'lucide-react';
 
 const Landing = () => {
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual' | 'triannual'>('annual');
 
     const scrollToSection = (id: string) => {
@@ -58,13 +59,34 @@ const Landing = () => {
                                 </div>
                             </div>
                             <div className="md:hidden flex items-center">
-                                <button className="text-black bg-white p-2 border-[3px] border-black rounded-lg shadow-cartoon active:shadow-none active:translate-y-1 transition-all">
-                                    <Menu className="w-8 h-8 font-black" />
+                                <button
+                                    onClick={() => setIsMenuOpen(!isMenuOpen)}
+                                    className="text-black bg-white p-2 border-[3px] border-black rounded-lg shadow-cartoon active:shadow-none active:translate-y-1 transition-all z-50 relative"
+                                >
+                                    {isMenuOpen ? <X className="w-8 h-8 font-black" /> : <Menu className="w-8 h-8 font-black" />}
                                 </button>
                             </div>
                         </div>
                     </div>
                 </header>
+
+                {/* Mobile Menu Overlay */}
+                {isMenuOpen && (
+                    <div className="fixed inset-0 z-40 bg-white md:hidden pt-32 px-6 animate-in slide-in-from-top duration-300 flex flex-col items-center">
+                        <nav className="flex flex-col gap-8 text-center w-full max-w-sm">
+                            <button onClick={() => { setIsMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="font-display font-black text-4xl text-black hover:text-primary transition-colors">Home</button>
+                            <button onClick={() => { setIsMenuOpen(false); scrollToSection('features'); }} className="font-display font-black text-4xl text-black hover:text-primary transition-colors">Features</button>
+                            <button onClick={() => { setIsMenuOpen(false); scrollToSection('pricing'); }} className="font-display font-black text-4xl text-black hover:text-primary transition-colors">Pricing</button>
+                            <hr className="border-[2px] border-gray-100 w-full" />
+                            <div className="flex flex-col gap-4 w-full">
+                                <Link to="/login" onClick={() => setIsMenuOpen(false)} className="w-full py-4 rounded-2xl border-[3px] border-black font-display font-bold text-xl hover:bg-gray-50 text-black">Log In</Link>
+                                <Link to="/signup" onClick={() => setIsMenuOpen(false)} className="w-full py-4 rounded-2xl bg-accent border-[3px] border-black font-display font-bold text-xl shadow-[4px_4px_0px_0px_#000] text-black">
+                                    Sign Up
+                                </Link>
+                            </div>
+                        </nav>
+                    </div>
+                )}
 
                 <section className="relative w-full pt-16 pb-24 lg:pt-32">
                     <div className="absolute top-20 -left-10 w-48 h-48 bg-primary/40 rounded-full blur-3xl animate-float opacity-60"></div>
