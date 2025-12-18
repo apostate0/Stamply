@@ -1,7 +1,8 @@
 import { useState, useEffect, type ChangeEvent } from 'react';
-import { useLocation } from 'react-router-dom';
-import { Camera, Coffee, Shield, Check, ArrowRight, Star, Loader2, CreditCard, ArrowLeft, Gift } from 'lucide-react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { Camera, Coffee, Shield, Check, ArrowRight, Loader2, CreditCard, ArrowLeft } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { toast } from 'sonner';
 import { Logo } from '../components/Logo';
 
 const STRIPE_LINKS = {
@@ -31,7 +32,7 @@ const PRICING = {
 };
 
 const Onboarding = () => {
-    // const navigate = useNavigate();
+    const navigate = useNavigate();
     const location = useLocation();
 
     // Helper to get initial state from localStorage or defaults
@@ -48,6 +49,7 @@ const Onboarding = () => {
     // Identity
     const [businessName, setBusinessName] = useState(() => getInitialState('businessName', location.state?.businessName, ""));
     const [logoPreview, setLogoPreview] = useState<string | null>(() => getInitialState('logoPreview', undefined, null));
+    const [logoFile, setLogoFile] = useState<File | null>(null);
 
     // Rewards
     const [rewardRule, setRewardRule] = useState(() => getInitialState('rewardRule', undefined, 9));
@@ -70,12 +72,30 @@ const Onboarding = () => {
         localStorage.setItem('onboarding_billingCycle', JSON.stringify(billingCycle));
     }, [step, businessName, logoPreview, rewardRule, staffPin, selectedPlan, billingCycle]);
 
+    useEffect(() => {
+        const checkInvitation = async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user) {
+                const { data: invitation } = await supabase
+                    .from('admin_invitations')
+                    .select('*')
+                    .eq('email', user.email)
+                    .eq('status', 'pending')
+                    .maybeSingle();
+
+                if (invitation) {
+                    setBusinessName(invitation.business_name);
+                    // Pre-fill business name from admin invite
+                    toast.success('Admin invitation found! Your subscription will be auto-activated.');
+                }
+            }
+        };
+        checkInvitation();
+    }, []);
+
 
     const [isSaving, setIsSaving] = useState(false);
     const [saveError, setSaveError] = useState<string | null>(null);
-
-    // Mock progress for step 2 preview
-    const [previewStamps] = useState(4);
 
     const generateSlug = (name: string) => {
         return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '-' + Math.floor(Math.random() * 1000);
@@ -88,13 +108,45 @@ const Onboarding = () => {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) throw new Error("No user found");
 
-            // 1. Create Profile
-            const slug = generateSlug(businessName);
+            // 0. Check for Admin Invitation
+            const { data: invitation } = await supabase
+                .from('admin_invitations')
+                .select('*')
+                .eq('email', user.email)
+                .eq('status', 'pending')
+                .maybeSingle();
+
+            let subscriptionExpiry = null;
+            if (invitation) {
+                subscriptionExpiry = invitation.subscription_expires_at;
+            }
+
+            // 1. Upload Logo if exists
+            let logoUrl = null;
+            if (logoFile) {
+                const fileExt = logoFile.name.split('.').pop();
+                const fileName = `${user.id}/${Math.random()}.${fileExt}`;
+                const { error: uploadError } = await supabase.storage
+                    .from('logos')
+                    .upload(fileName, logoFile);
+
+                if (uploadError) throw uploadError;
+
+                const { data: { publicUrl } } = supabase.storage
+                    .from('logos')
+                    .getPublicUrl(fileName);
+                logoUrl = publicUrl;
+            }
+
+            // 2. Create Profile
+            const finalSlug = invitation?.slug || generateSlug(businessName);
             const { error: profileError } = await supabase.from('profiles').upsert({
                 id: user.id,
                 business_name: businessName,
-                slug: slug,
-                subscription_tier: selectedPlan // Save selected tier
+                slug: finalSlug,
+                logo_url: logoUrl,
+                subscription_tier: selectedPlan,
+                subscription_expires_at: subscriptionExpiry
             });
             if (profileError) throw profileError;
 
@@ -114,6 +166,20 @@ const Onboarding = () => {
                 staff_name: 'Initial Staff'
             });
             if (pinError) throw pinError;
+
+            // 4. Handle redirection or finish
+            if (invitation) {
+                await supabase.from('admin_invitations').update({ status: 'claimed' }).eq('id', invitation.id);
+
+                // Clear onboarding storage
+                Object.keys(localStorage).forEach(key => {
+                    if (key.startsWith('onboarding_')) localStorage.removeItem(key);
+                });
+
+                toast.success('Profile created successfully! Subscription active.');
+                navigate('/dashboard');
+                return;
+            }
 
             // 4. Redirect to Stripe Payment Link
             const baseUrl = STRIPE_LINKS[selectedPlan][billingCycle];
@@ -145,6 +211,7 @@ const Onboarding = () => {
     const handleLogoUpload = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (file) {
+            setLogoFile(file);
             const reader = new FileReader();
             reader.onloadend = () => {
                 setLogoPreview(reader.result as string);
@@ -233,15 +300,29 @@ const Onboarding = () => {
                                         </button>
                                     ))}
 
-                                    <div className={`p-4 rounded-xl border-2 text-left transition-all w-full bg-white border-gray-200`}>
+                                    <div
+                                        onClick={() => {
+                                            // Focus input if clicked
+                                            const input = document.getElementById('custom-stamps') as HTMLInputElement;
+                                            if (input) input.focus();
+                                        }}
+                                        className={`p-4 rounded-xl border-2 text-left transition-all w-full cursor-pointer ${![5, 8, 9].includes(rewardRule) ? 'bg-secondary/20 border-secondary shadow-cartoon-sm' : 'bg-white border-gray-200 hover:border-dark'}`}>
                                         <div className="flex items-center gap-4 mb-2">
-                                            <div className="w-10 h-10 rounded-full flex items-center justify-center border-2 border-dark bg-gray-100 text-gray-400">
+                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 border-dark ${![5, 8, 9].includes(rewardRule) ? 'bg-secondary text-dark' : 'bg-gray-100 text-gray-400'}`}>
                                                 <span className="font-black text-lg">?</span>
                                             </div>
                                             <p className="font-black font-display text-lg text-dark">Custom Amount</p>
+                                            {![5, 8, 9].includes(rewardRule) && <Check className="ml-auto w-6 h-6 text-dark" />}
                                         </div>
                                         <div className="pl-14">
-                                            <input type="number" placeholder="Enter number of stamps" className="w-full border-2 border-gray-200 rounded-lg p-2 font-bold text-dark focus:border-dark focus:ring-0" />
+                                            <input
+                                                id="custom-stamps"
+                                                type="number"
+                                                value={![5, 8, 9].includes(rewardRule) ? rewardRule : ''}
+                                                onChange={(e) => setRewardRule(parseInt(e.target.value) || 0)}
+                                                placeholder="Enter number of stamps"
+                                                className="w-full border-2 border-gray-200 rounded-lg p-2 font-bold text-dark focus:border-dark focus:ring-0"
+                                            />
                                         </div>
                                     </div>
                                 </div>
@@ -435,61 +516,74 @@ const Onboarding = () => {
                                 <div className="h-[64px] w-[3px] bg-gray-800 absolute -right-[17px] top-[142px] rounded-r-lg"></div>
                                 <div className="rounded-[2rem] overflow-hidden w-full h-full bg-white flex flex-col relative">
                                     {/* Phone Content */}
-                                    <div className="flex-1 overflow-y-auto bg-gray-50 scrollbar-hide">
-                                        <div className="pt-10 pb-6 relative flex items-center justify-center">
-                                            {logoPreview ? (
-                                                <img src={logoPreview} className="w-20 h-20 rounded-full border-4 border-dark object-cover shadow-cartoon-sm" alt="Logo" />
-                                            ) : (
-                                                <div className="w-20 h-20 rounded-full border-4 border-dark bg-primary flex items-center justify-center shadow-cartoon-sm">
-                                                    <span className="font-display font-black text-2xl text-dark">{businessName ? businessName.charAt(0) : '?'}</span>
+                                    <div className="flex-1 overflow-y-auto bg-gray-50 scrollbar-hide py-8">
+                                        <div className="flex flex-col items-center justify-center p-4">
+                                            <div className="w-full text-center mb-6">
+                                                {logoPreview ? (
+                                                    <img src={logoPreview} className="w-16 h-16 rounded-full border-2 border-dark object-cover shadow-cartoon-sm mx-auto mb-2" alt="Logo" />
+                                                ) : (
+                                                    <div className="w-16 h-16 rounded-full border-2 border-dark bg-primary flex items-center justify-center shadow-cartoon-sm mx-auto mb-2">
+                                                        <span className="font-display font-black text-xl text-dark">{businessName ? businessName.charAt(0) : '?'}</span>
+                                                    </div>
+                                                )}
+                                                <h3 className="font-display font-black text-xl text-dark leading-tight">{businessName || "Your Business"}</h3>
+                                                <p className="text-[8px] font-bold text-gray-400 uppercase tracking-widest mt-0.5">Loyalty Card</p>
+                                            </div>
+
+                                            {/* Card Preview (Matches Card.tsx) */}
+                                            <div
+                                                className="w-full bg-white rounded-[1.5rem] p-4 shadow-cartoon border-[2px] border-dark relative overflow-hidden mb-6"
+                                            >
+                                                <div className="flex justify-between items-center mb-4">
+                                                    <div className="bg-secondary/20 text-secondary-dark px-2 py-0.5 rounded-full text-[8px] font-black border border-secondary uppercase tracking-tight">
+                                                        Member
+                                                    </div>
+                                                    <p className="text-[10px] font-black font-display text-dark">0 / {rewardRule}</p>
                                                 </div>
-                                            )}
-                                        </div>
 
-                                        <div className="px-4 text-center">
-                                            <div className="bg-white p-4 rounded-2xl shadow-sm border-2 border-gray-100">
-                                                <h3 className="font-display font-black text-xl text-dark mb-1">{businessName || "Your Business"}</h3>
-                                                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest">Loyalty Card</p>
-
-                                                <div className="mt-4 grid grid-cols-4 gap-2">
+                                                <div className="grid grid-cols-4 gap-2 mb-4">
                                                     {Array.from({ length: rewardRule }).map((_, i) => (
-                                                        <div key={i} className={`aspect-square rounded-full flex items-center justify-center border-2 border-gray-100 ${i < previewStamps ? 'bg-secondary' : 'bg-gray-50'}`}>
-                                                            {i < previewStamps && <Star className="w-4 h-4 text-black fill-white animate-bounce-slow" />}
+                                                        <div
+                                                            key={i}
+                                                            className={`aspect-square rounded-full flex items-center justify-center border-2 bg-white/80 border-gray-200 transition-all`}
+                                                        >
+                                                            {/* Empty stamps for new card */}
                                                         </div>
                                                     ))}
-                                                    <div className="aspect-square rounded-full flex items-center justify-center border-2 border-accent bg-accent/20">
-                                                        <Gift className="w-4 h-4 text-accent" />
-                                                    </div>
                                                 </div>
 
-                                                <div className="mt-4 pt-4 border-t-2 border-gray-100 flex justify-between text-xs font-bold text-gray-500">
-                                                    <span>{previewStamps} stamps</span>
-                                                    <span>{rewardRule + 1 - previewStamps} to go</span>
+                                                <div className="text-center">
+                                                    <p className="text-[8px] font-bold text-gray-400 mb-0.5 uppercase">Current Reward Goal</p>
+                                                    <p className="text-[10px] font-black text-dark flex items-center justify-center gap-1">
+                                                        <Coffee className="w-3 h-3" />
+                                                        Reward Item
+                                                    </p>
                                                 </div>
                                             </div>
+
+                                            <button className="w-full bg-primary text-dark py-3 rounded-xl font-black font-display text-sm border-2 border-dark shadow-[0px_3px_0px_0px_#373B4D] uppercase">
+                                                Add Stamp
+                                            </button>
                                         </div>
 
-                                        <div className="p-4 space-y-3">
-                                            <div className="bg-white p-3 rounded-xl border-2 border-gray-100 flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary-dark font-black">1</div>
-                                                <p className="text-xs font-bold text-dark">Visit us and buy a coffee</p>
-                                            </div>
-                                            <div className="bg-white p-3 rounded-xl border-2 border-gray-100 flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary-dark font-black">2</div>
-                                                <p className="text-xs font-bold text-dark">Show this card at checkout</p>
-                                            </div>
-                                            <div className="bg-white p-3 rounded-xl border-2 border-gray-100 flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-primary-dark font-black">3</div>
-                                                <p className="text-xs font-bold text-dark">Get a stamp & earn free stuff!</p>
-                                            </div>
+                                        <div className="p-4 space-y-3 mt-4">
+                                            {[
+                                                { id: 1, text: "Visit us today" },
+                                                { id: 2, text: "Get your stamp!" }
+                                            ].map((item) => (
+                                                <div key={item.id} className="bg-white p-3 rounded-xl border-2 border-dark/5 flex items-center gap-3">
+                                                    <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center text-dark font-black border-2 border-dark/10 text-xs text-center">{item.id}</div>
+                                                    <p className="text-[11px] font-bold text-dark">{item.text}</p>
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
 
-                                    {/* Floating Action Button */}
-                                    <div className="absolute bottom-4 right-4 left-4">
-                                        <div className="bg-dark text-white p-4 rounded-xl font-display font-bold text-center shadow-lg">
-                                            Scan for Stamp
-                                        </div>
+                                    {/* App Nav Mockup */}
+                                    <div className="bg-white p-3 border-t-2 border-dark flex justify-around">
+                                        <div className="w-4 h-4 bg-gray-100 rounded-lg"></div>
+                                        <div className="w-4 h-4 bg-primary rounded-lg border-2 border-dark"></div>
+                                        <div className="w-4 h-4 bg-gray-100 rounded-lg"></div>
                                     </div>
                                 </div>
                             </div>

@@ -50,6 +50,18 @@
   background: #FACC15;
 }
 
+/* Hide scrollbars on mobile devices */
+@media (max-width: 768px) {
+  ::-webkit-scrollbar {
+    display: none;
+  }
+  
+  * {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
 .bg-pattern-dots {
   background-image: radial-gradient(#000000 1.5px, transparent 1.5px);
   background-size: 24px 24px;

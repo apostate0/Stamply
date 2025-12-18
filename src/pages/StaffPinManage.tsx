@@ -38,7 +38,7 @@ const StaffPinManage = () => {
                         <div className="bg-secondary rounded-full w-4 h-4 flex items-center justify-center border border-dark flex-shrink-0 mt-0.5">
                             <span className="text-[10px] font-bold text-dark">i</span>
                         </div>
-                        <p className="text-xs font-bold text-dark/70">Make sure it's exactly 4 numbers!</p>
+                        <p className="text-xs font-bold text-dark/70">Make sure it's exactly 4 characters!</p>
                     </div>
 
                     <div className="pt-2 flex flex-col gap-2">

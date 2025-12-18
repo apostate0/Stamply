@@ -3,14 +3,14 @@ import { Zap, TrendingUp, Calendar, Gift, Coffee, X, QrCode, ArrowRight } from '
 import { supabase } from '../lib/supabase';
 
 const StatCard = ({ title, value, icon: Icon, colorClass, subtext, subicon: SubIcon, chart }: any) => (
-    <div className={`p-6 rounded-[2rem] border-[3px] border-dark shadow-cartoon hover:-translate-y-1 transition-transform duration-300 relative overflow-hidden bg-white ${colorClass}`}>
+    <div className={`p-5 md:p-6 rounded-[1.5rem] md:rounded-[2rem] border-[3px] border-dark shadow-cartoon hover:-translate-y-1 transition-transform duration-300 relative overflow-hidden bg-white ${colorClass}`}>
         <div className="flex justify-between items-start mb-4 relative z-10">
             <div>
-                <p className="font-bold text-sm uppercase tracking-wider text-dark/70 bg-white/50 px-2 py-1 rounded inline-block mb-2">{title}</p>
-                <h3 className="text-5xl font-display font-black text-dark">{value}</h3>
+                <p className="font-bold text-[10px] md:text-sm uppercase tracking-wider text-dark/70 bg-white/50 px-2 py-1 rounded inline-block mb-2">{title}</p>
+                <h3 className="text-3xl md:text-5xl font-display font-black text-dark">{value}</h3>
             </div>
-            <div className="bg-white/50 p-3 rounded-xl border-2 border-dark/20 transform rotate-6">
-                <Icon className="w-8 h-8 text-dark" />
+            <div className="bg-white/50 p-2 md:p-3 rounded-lg md:rounded-xl border-2 border-dark/20 transform rotate-6">
+                <Icon className="w-5 h-5 md:w-8 md:h-8 text-dark" />
             </div>
         </div>
 
@@ -130,38 +130,37 @@ const Dashboard = () => {
     return (
         <div className="p-4 md:p-8 max-w-7xl mx-auto">
             {/* Header */}
-            <header className="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4">
+            <header className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 md:mb-10 gap-2 md:gap-4">
                 <div>
-                    <h1 className="text-4xl font-display font-black text-dark flex items-center gap-2">
-                        Good Morning, {businessName}! <span className="animate-bounce">👋</span>
+                    <h1 className="text-2xl md:text-4xl font-display font-black text-dark flex items-center gap-2">
+                        Hey {businessName.split(' ')[0]}! <span className="animate-bounce">👋</span>
                     </h1>
-                    <p className="text-gray-500 font-bold mt-2">Let's make some customers happy today!</p>
+                    <p className="text-gray-500 font-bold mt-1 text-sm md:text-base">Let's make some customers happy today!</p>
                 </div>
             </header>
 
             {/* Stats Grid */}
-            <section className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+            <section className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-8 mb-8 md:mb-12">
                 <StatCard
-                    title="Stamps Today"
+                    title="Today"
                     value={loading ? "..." : stats.visitsToday}
                     icon={Zap}
                     colorClass="bg-primary"
-                    subtext={loading ? "Loading..." : "Based on today's scans"}
+                    subtext={loading ? "Loading..." : "Today"}
                     subicon={TrendingUp}
                 />
                 <StatCard
-                    title="Total Stamps"
+                    title="Total"
                     value={loading ? "..." : stats.totalStamps}
                     icon={Calendar}
-                    colorClass="bg-white"
-                    chart={true}
+                    colorClass="bg-white border-dashed"
                 />
                 <StatCard
-                    title="Rewards Redeemed"
+                    title="Rewards"
                     value={loading ? "..." : stats.rewardsRedeemed}
                     icon={Gift}
-                    colorClass="bg-white"
-                    subtext="Lifetime redemptions"
+                    colorClass="bg-white col-span-2 md:col-span-1"
+                    subtext="Lifetime"
                     subicon={Coffee}
                 />
             </section>
@@ -224,30 +223,33 @@ const Dashboard = () => {
             </section>
             {/* First-Time Dashboard Overlay (One-Time) */}
             {showWelcome && (
-                <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-300">
-                    <div className="bg-white w-full max-w-lg rounded-[2.5rem] border-[4px] border-dark shadow-cartoon p-8 relative animate-in slide-in-from-bottom-10 duration-500">
+                <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
+                    <div className="bg-white w-full max-w-lg rounded-t-[2.5rem] md:rounded-[2.5rem] border-t-4 md:border-[4px] border-dark shadow-cartoon p-8 pb-12 md:pb-8 relative animate-in slide-in-from-bottom-10 md:zoom-in-95 duration-500">
                         <button
                             onClick={() => {
                                 setShowWelcome(false);
                                 localStorage.setItem('dashboard_welcome_dismissed', 'true');
                             }}
-                            className="absolute top-4 right-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
+                            className="absolute top-6 right-6 p-2 rounded-full hover:bg-gray-100 transition-colors"
                         >
                             <X className="w-6 h-6 text-dark" />
                         </button>
 
                         <div className="flex flex-col items-center text-center">
-                            <div className="w-20 h-20 bg-primary rounded-2xl border-[3px] border-dark flex items-center justify-center mb-6 shadow-[4px_4px_0px_0px_#000] rotate-3">
-                                <QrCode className="w-10 h-10 text-dark" />
+                            <div className="w-16 h-16 md:w-20 md:h-20 bg-primary rounded-2xl border-[3px] border-dark flex items-center justify-center mb-6 shadow-[4px_4px_0px_0px_#000] rotate-3">
+                                <QrCode className="w-8 h-8 md:w-10 md:h-10 text-dark" />
                             </div>
 
-                            <h2 className="text-3xl font-display font-black text-dark mb-2">You're ready to start!</h2>
-                            <p className="text-gray-500 font-bold mb-8 text-lg">
+                            <h2 className="text-2xl md:text-3xl font-display font-black text-dark mb-2">You're ready to start!</h2>
+                            <p className="text-gray-500 font-bold mb-8 text-base md:text-lg">
                                 Print your QR code and give your first stamp today to verify everything works.
                             </p>
 
-                            <button className="w-full py-4 bg-dark text-white font-display font-black text-xl rounded-xl shadow-cartoon hover:shadow-cartoon-hover hover:translate-y-0.5 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2">
-                                <QrCode className="w-6 h-6" /> Download QR Code
+                            <button
+                                onClick={() => window.location.href = '/qr'}
+                                className="w-full py-4 bg-dark text-white font-display font-black text-lg md:text-xl rounded-xl shadow-cartoon hover:shadow-cartoon-hover hover:translate-y-0.5 active:translate-y-1 active:shadow-none transition-all flex items-center justify-center gap-2"
+                            >
+                                <QrCode className="w-6 h-6" /> Go to QR Setup
                             </button>
 
                             <button
@@ -255,7 +257,7 @@ const Dashboard = () => {
                                     setShowWelcome(false);
                                     localStorage.setItem('dashboard_welcome_dismissed', 'true');
                                 }}
-                                className="mt-4 font-bold text-gray-400 hover:text-dark flex items-center gap-1"
+                                className="mt-6 font-black text-gray-400 hover:text-dark flex items-center gap-1 uppercase text-xs tracking-widest"
                             >
                                 I'll do this later <ArrowRight className="w-4 h-4" />
                             </button>

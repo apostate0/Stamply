@@ -7,6 +7,9 @@ create table public.profiles (
   business_name text not null,
   slug text unique, -- For public URL stamply.app/m/slug
   logo_url text,
+  custom_text text,
+  card_background_color text default '#ffffff',
+  card_background_image_url text,
   subscription_tier text default 'starter', -- 'starter', 'growth'
   created_at timestamptz default now()
 );
@@ -190,3 +193,26 @@ begin
   );
 end;
 $$;
+
+-- 7. STORAGE BUCKETS
+-- We assume a bucket named 'logos' exists. If not, it should be created via Dashboard or SQL.
+-- The following SQL can be used to create the bucket and policies:
+/*
+insert into storage.buckets (id, name, public) values ('logos', 'logos', true);
+
+create policy "Public Access"
+  on storage.objects for select
+  using ( bucket_id = 'logos' );
+
+create policy "Authenticated users can upload logos"
+  on storage.objects for insert
+  with check ( bucket_id = 'logos' and auth.role() = 'authenticated' );
+
+create policy "Users can update their own logos"
+  on storage.objects for update
+  with check ( bucket_id = 'logos' and auth.uid()::text = (storage.foldername(name))[1] );
+
+create policy "Users can delete their own logos"
+  on storage.objects for delete
+  using ( bucket_id = 'logos' and auth.uid()::text = (storage.foldername(name))[1] );
+*/

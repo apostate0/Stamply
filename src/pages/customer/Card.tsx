@@ -33,15 +33,34 @@ const CustomerCard = () => {
                 const finalId = getDeviceId();
                 setDeviceFingerprint(finalId);
 
-                // 2. Fetch Merchant by Slug
+                // 2. Fetch Merchant Profile by Slug
                 const { data: merchantData, error: merchantError } = await supabase
                     .from('profiles')
-                    .select('id, business_name, reward_rules(stamps_required, reward_description)')
+                    .select('id, business_name, logo_url, custom_text, card_background_color, card_background_image_url, subscription_expires_at')
                     .eq('slug', slug)
                     .single();
 
                 if (merchantError || !merchantData) throw new Error("Merchant not found");
-                setMerchant(merchantData);
+
+                // Check Subscription
+                if (merchantData.subscription_expires_at && new Date(merchantData.subscription_expires_at) < new Date()) {
+                    throw new Error("This loyalty card is inactive (Subscription Expired).");
+                }
+
+                // 2b. Fetch Latest Reward Rules
+                const { data: rules } = await supabase
+                    .from('reward_rules')
+                    .select('stamps_required, reward_description')
+                    .eq('merchant_id', merchantData.id)
+                    .eq('is_active', true)
+                    .order('created_at', { ascending: false });
+
+                // Add the rules to the merchant object for the rest of the component
+                const fullMerchantData = {
+                    ...merchantData,
+                    reward_rules: rules || []
+                };
+                setMerchant(fullMerchantData);
 
                 // 3. Fetch or Create Card
                 const { data: existingCard, error: cardError } = await supabase
@@ -160,14 +179,33 @@ const CustomerCard = () => {
     return (
         <div className="min-h-screen bg-surface-light p-4 flex flex-col items-center relative">
             {/* Header */}
-            <div className="w-full max-w-md mt-6 mb-8 text-center">
+            <div className="w-full max-w-md mt-6 mb-8 text-center flex flex-col items-center">
+                {merchant.logo_url ? (
+                    <img
+                        src={merchant.logo_url}
+                        alt={merchant.business_name}
+                        className="w-20 h-20 rounded-full border-4 border-dark object-cover shadow-cartoon-sm mb-4"
+                    />
+                ) : (
+                    <div className="w-20 h-20 rounded-full border-4 border-dark bg-primary flex items-center justify-center shadow-cartoon-sm mb-4">
+                        <span className="font-display font-black text-2xl text-dark">{merchant.business_name ? merchant.business_name.charAt(0) : '?'}</span>
+                    </div>
+                )}
                 <h1 className="text-3xl font-display font-black text-dark">{merchant.business_name}</h1>
-                <p className="text-gray-500 font-bold">Loyalty Card</p>
+                <p className="text-gray-500 font-bold uppercase text-[10px] tracking-widest">{merchant.custom_text || "Loyalty Card"}</p>
             </div>
 
             {/* Card UI */}
-            <div className="w-full max-w-md bg-white rounded-[2.5rem] p-6 shadow-cartoon border-[3px] border-dark relative overflow-hidden mb-8">
-                <div className="absolute top-0 left-0 w-full h-2 bg-secondary"></div>
+            <div
+                className="w-full max-w-md bg-white rounded-[2.5rem] p-6 shadow-cartoon border-[3px] border-dark relative overflow-hidden mb-8 transition-all duration-300"
+                style={{
+                    backgroundColor: merchant.card_background_color || '#ffffff',
+                    backgroundImage: merchant.card_background_image_url ? `url(${merchant.card_background_image_url})` : 'none',
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center'
+                }}
+            >
+                <div className="absolute top-0 left-0 w-full h-2 bg-dark/10"></div>
 
                 <div className="flex justify-between items-center mb-6">
                     <div className="bg-secondary/20 text-secondary-dark px-3 py-1 rounded-full text-xs font-black border border-secondary uppercase tracking-wide">

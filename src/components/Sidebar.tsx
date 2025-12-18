@@ -5,11 +5,13 @@ import { supabase } from '../lib/supabase';
 import {
     LayoutDashboard,
     QrCode,
-    Users,
+    Palette,
     Gift,
     Settings,
     LogOut,
-    CreditCard
+    CreditCard,
+    ShieldCheck,
+    UserPlus
 } from 'lucide-react';
 import { Logo } from './Logo';
 
@@ -20,10 +22,13 @@ const Sidebar = () => {
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [businessName, setBusinessName] = useState("Joe's Brew");
 
+    const [isAdmin, setIsAdmin] = useState(false);
+
     useEffect(() => {
         const fetchProfile = async () => {
             const { data: { user } } = await supabase.auth.getUser();
             if (user) {
+                setIsAdmin(user.email === 'patelsirjanlf@gmail.com');
                 const { data } = await supabase.from('profiles').select('business_name').eq('id', user.id).single();
                 if (data?.business_name) setBusinessName(data.business_name);
             }
@@ -39,7 +44,7 @@ const Sidebar = () => {
     const navItems = [
         { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
         { icon: QrCode, label: 'QR Scanner', path: '/qr' },
-        { icon: Users, label: 'Customers', path: '/dashboard' }, // Mock link
+        { icon: Palette, label: 'Customization', path: '/customization' },
         { icon: Gift, label: 'Rewards', path: '/rewards' },
         { icon: CreditCard, label: 'Billing', path: '/billing' },
         { icon: Settings, label: 'Staff PIN', path: '/staff-pin' },
@@ -99,6 +104,36 @@ const Sidebar = () => {
                             </span>
                         </Link>
                     ))}
+
+                    {isAdmin && (
+                        <div className="pt-4 mt-4 border-t-2 border-dark/10 space-y-3">
+                            <p className="px-4 text-[10px] font-black text-gray-400 uppercase tracking-widest hidden md:block">Admin Panel</p>
+                            <Link
+                                to="/admin/dashboard"
+                                className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all duration-200 group ${isActive('/admin/dashboard')
+                                    ? 'bg-primary border-dark shadow-cartoon-sm'
+                                    : 'border-transparent hover:bg-secondary/30 hover:border-dark text-gray-500 hover:text-dark'
+                                    }`}
+                            >
+                                <ShieldCheck className={`w-6 h-6 stroke-[2.5px] ${isActive('/admin/dashboard') ? 'text-dark' : 'group-hover:text-dark'}`} />
+                                <span className={`hidden md:block font-bold text-lg ${isActive('/admin/dashboard') ? 'text-dark' : 'group-hover:text-dark'}`}>
+                                    All Merchants
+                                </span>
+                            </Link>
+                            <Link
+                                to="/admin/merchants/add"
+                                className={`flex items-center gap-3 px-4 py-3 rounded-xl border-2 transition-all duration-200 group ${isActive('/admin/merchants/add')
+                                    ? 'bg-primary border-dark shadow-cartoon-sm'
+                                    : 'border-transparent hover:bg-secondary/30 hover:border-dark text-gray-500 hover:text-dark'
+                                    }`}
+                            >
+                                <UserPlus className={`w-6 h-6 stroke-[2.5px] ${isActive('/admin/merchants/add') ? 'text-dark' : 'group-hover:text-dark'}`} />
+                                <span className={`hidden md:block font-bold text-lg ${isActive('/admin/merchants/add') ? 'text-dark' : 'group-hover:text-dark'}`}>
+                                    Add Merchant
+                                </span>
+                            </Link>
+                        </div>
+                    )}
                 </nav>
 
                 <div className="p-4 border-t-2 border-gray-100 mt-auto">
