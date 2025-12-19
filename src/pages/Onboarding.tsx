@@ -20,14 +20,14 @@ const STRIPE_LINKS = {
 
 const PRICING = {
     starter: {
-        monthly: { price: "29.99", period: "/mo", billed: "Billed monthly", savings: null, badge: null, total: "$29.99" },
-        annual: { price: "24.92", period: "/mo", billed: "$299 billed yearly", savings: "Save $60.88/yr", badge: "Pay for 10, get 12", total: "$299.00" },
-        triannual: { price: "22.19", period: "/mo", billed: "$799 / 3 years", savings: "Save $280.64", badge: "Best Value", total: "$799.00" }
+        monthly: { price: "500", period: "/mo", billed: "Billed monthly", savings: null, badge: null, total: "NPR 500" },
+        annual: { price: "417", period: "/mo", billed: "NPR 5000 billed yearly", savings: "Save NPR 1000/yr", badge: "Pay for 10, get 12", total: "NPR 5000" },
+        triannual: { price: "333", period: "/mo", billed: "NPR 12000 / 3 years", savings: "Save NPR 6000", badge: "Best Value", total: "NPR 12000" }
     },
     growth: {
-        monthly: { price: "49.99", period: "/mo", billed: "Billed monthly", savings: null, badge: null, total: "$49.99" },
-        annual: { price: "41.58", period: "/mo", billed: "$499 billed yearly", savings: "Save $100.88/yr", badge: "2 months free", total: "$499.00" },
-        triannual: { price: "36.08", period: "/mo", billed: "$1,299 / 3 years", savings: "Save $500.64", badge: "Lock in price", total: "$1,299.00" }
+        monthly: { price: "1000", period: "/mo", billed: "Billed monthly", savings: null, badge: null, total: "NPR 1000" },
+        annual: { price: "833", period: "/mo", billed: "NPR 10000 billed yearly", savings: "Save NPR 2000/yr", badge: "2 months free", total: "NPR 10000" },
+        triannual: { price: "694", period: "/mo", billed: "NPR 25000 / 3 years", savings: "Save NPR 11000", badge: "Lock in price", total: "NPR 25000" }
     }
 };
 
@@ -415,7 +415,7 @@ const Onboarding = () => {
                                             </div>
                                             <div className="text-right">
                                                 <div className="flex items-baseline gap-1 justify-end">
-                                                    <p className="font-display font-black text-3xl text-dark">${PRICING[selectedPlan][billingCycle].price}</p>
+                                                    <p className="font-display font-black text-3xl text-dark">NPR {PRICING[selectedPlan][billingCycle].price}</p>
                                                     <span className="text-gray-400 font-bold">{PRICING[selectedPlan][billingCycle].period}</span>
                                                 </div>
                                                 {PRICING[selectedPlan][billingCycle].savings && (

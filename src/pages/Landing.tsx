@@ -18,14 +18,14 @@ const Landing = () => {
 
     const pricing = {
         starter: {
-            monthly: { price: "29.99", period: "/mo", billed: "Billed monthly", savings: null, badge: null },
-            annual: { price: "24.92", period: "/mo", billed: "$299 billed yearly", savings: "Save $60.88/yr", badge: "Pay for 10, get 12" },
-            triannual: { price: "22.19", period: "/mo", billed: "$799 / 3 years", savings: "Save $280.64", badge: "Best Value" }
+            monthly: { price: "500", period: "/mo", billed: "Billed monthly", savings: null, badge: null },
+            annual: { price: "417", period: "/mo", billed: "NPR 5000 billed yearly", savings: "Save NPR 1000/yr", badge: "Pay for 10, get 12" },
+            triannual: { price: "333", period: "/mo", billed: "NPR 12000 / 3 years", savings: "Save NPR 6000", badge: "Best Value" }
         },
         growth: {
-            monthly: { price: "49.99", period: "/mo", billed: "Billed monthly", savings: null, badge: null },
-            annual: { price: "41.58", period: "/mo", billed: "$499 billed yearly", savings: "Save $100.88/yr", badge: "2 months free" },
-            triannual: { price: "36.08", period: "/mo", billed: "$1,299 / 3 years", savings: "Save $500.64", badge: "Lock in price" }
+            monthly: { price: "1000", period: "/mo", billed: "Billed monthly", savings: null, badge: null },
+            annual: { price: "833", period: "/mo", billed: "NPR 10000 billed yearly", savings: "Save NPR 2000/yr", badge: "2 months free" },
+            triannual: { price: "694", period: "/mo", billed: "NPR 25000 / 3 years", savings: "Save NPR 11000", badge: "Lock in price" }
         }
     };
 
@@ -290,7 +290,7 @@ const Landing = () => {
                                     <h3 className="text-3xl font-display font-black text-text-main dark:text-white">Starter</h3>
                                 </div>
                                 <div className="flex items-baseline gap-1 mb-2">
-                                    <span className="text-6xl font-black text-text-main font-display dark:text-white">${pricing.starter[billingCycle].price}</span>
+                                    <span className="text-6xl font-black text-text-main font-display dark:text-white">NPR {pricing.starter[billingCycle].price}</span>
                                     <span className="text-gray-500 font-bold text-xl">{pricing.starter[billingCycle].period}</span>
                                 </div>
                                 <div className="flex flex-col gap-1 mb-8">
@@ -344,7 +344,7 @@ const Landing = () => {
                                     <h3 className="text-3xl font-display font-black text-text-main dark:text-white">Growth</h3>
                                 </div>
                                 <div className="flex items-baseline gap-1 mb-2">
-                                    <span className="text-6xl font-black text-text-main font-display dark:text-white">${pricing.growth[billingCycle].price}</span>
+                                    <span className="text-6xl font-black text-text-main font-display dark:text-white">NPR {pricing.growth[billingCycle].price}</span>
                                     <span className="text-gray-500 font-bold text-xl">{pricing.growth[billingCycle].period}</span>
                                 </div>
                                 <div className="flex flex-col gap-1 mb-8">

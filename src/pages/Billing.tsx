@@ -27,7 +27,7 @@ const Billing = () => {
         {
             id: 'starter',
             name: 'Starter',
-            price: '$29',
+            price: 'NPR 500',
             period: '/mo',
             features: ['Up to 500 customers', 'Basic Analytics', 'Email Support'],
             active: subscription === 'starter',
@@ -36,7 +36,7 @@ const Billing = () => {
         {
             id: 'growth',
             name: 'Growth',
-            price: '$49',
+            price: 'NPR 1000',
             period: '/mo',
             features: ['Unlimited customers', 'Advanced Analytics', 'Priority Support', 'Custom Branding'],
             active: subscription === 'growth',

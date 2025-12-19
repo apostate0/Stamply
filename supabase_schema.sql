@@ -11,6 +11,7 @@ create table public.profiles (
   card_background_color text default '#ffffff',
   card_background_image_url text,
   subscription_tier text default 'starter', -- 'starter', 'growth'
+  subscription_expires_at timestamptz,
   created_at timestamptz default now()
 );
 
@@ -29,13 +30,45 @@ create policy "Users can update own profile"
   
 -- Trigger to create profile on signup (handled via frontend or edge function usually, 
 -- but for simplicity we assume frontend inserts it or we use a trigger on auth.users)
--- We'll assume the Frontend inserts the profile during Onboarding step 1.
 create policy "Users can insert their own profile"
   on profiles for insert
   with check ( auth.uid() = id );
 
+-- Admin access (Specific to patelsirjanlf@gmail.com)
+create policy "Admins can manage all profiles"
+  on profiles for all
+  using ( auth.jwt() ->> 'email' = 'patelsirjanlf@gmail.com' );
 
--- 2. REWARD RULES
+
+-- 2. ADMIN INVITATIONS
+-- Used by the Admin to pre-approve merchants who pay offline.
+create table public.admin_invitations (
+  id uuid default uuid_generate_v4() primary key,
+  email text not null unique,
+  business_name text not null,
+  slug text,
+  subscription_expires_at timestamptz not null,
+  status text default 'pending', -- 'pending', 'claimed'
+  temp_password text,
+  created_at timestamptz default now()
+);
+
+alter table public.admin_invitations enable row level security;
+
+create policy "Admins can manage invitations"
+  on admin_invitations for all
+  using ( auth.jwt() ->> 'email' = 'patelsirjanlf@gmail.com' );
+
+create policy "Users can view their own invitation"
+  on admin_invitations for select
+  using ( auth.jwt() ->> 'email' = email );
+
+create policy "Users can update their own invitation status"
+  on admin_invitations for update
+  using ( auth.jwt() ->> 'email' = email );
+
+
+-- 3. REWARD RULES
 create table public.reward_rules (
   id uuid default uuid_generate_v4() primary key,
   merchant_id uuid references public.profiles(id) not null,
@@ -47,8 +80,8 @@ create table public.reward_rules (
 
 alter table public.reward_rules enable row level security;
 
-create policy "Merchants view own rules"
-  on reward_rules for select
+create policy "Merchants manage own rules"
+  on reward_rules for all
   using ( auth.uid() = merchant_id );
 
 -- Public read access needed for customers to see rules
@@ -56,19 +89,13 @@ create policy "Public read rules"
   on reward_rules for select
   using ( true );
 
-create policy "Merchants update own rules"
-  on reward_rules for all
-  using ( auth.uid() = merchant_id );
 
-
--- 3. STAFF PINS
--- Storing simple PINs. For higher security, we should hash them. 
--- But since it's a 4-digit PIN, hashing is vulnerable to rainbow tables anyway unless salted heavily.
--- Given the requirement "Staff will enter this to add a stamp", we need to verify it.
+-- 4. STAFF PINS
+-- Storing simple PINs for staff validation. 
 create table public.staff_pins (
   id uuid default uuid_generate_v4() primary key,
   merchant_id uuid references public.profiles(id) not null,
-  pin_code text not null, -- Stores the encrypted or plain PIN. Let's assume plain for MVP simplicity or hashed if possible.
+  pin_code text not null, 
   staff_name text default 'Staff',
   created_at timestamptz default now()
 );
@@ -81,15 +108,14 @@ create policy "Merchants manage staff pins"
   using ( auth.uid() = merchant_id );
 
 
--- 4. CUSTOMER CARDS
+-- 5. CUSTOMER CARDS
 -- Represents a connection between a customer (browser/device) and a merchant
 create table public.customer_cards (
   id uuid default uuid_generate_v4() primary key,
   merchant_id uuid references public.profiles(id) not null,
   -- We identify customers by a generated UUID stored on their device. 
-  -- We do NOT require auth.users for customers to lower friction ("No app needed")
   customer_device_id text not null, 
-  email text, -- For passive recovery/claiming
+  email text, -- For passive recovery
   stamps_current int default 0,
   stamps_lifetime int default 0, -- Total stamps ever earned
   rewards_redeemed int default 0,
@@ -105,25 +131,23 @@ create policy "Merchants view their customer cards"
   on customer_cards for select
   using ( auth.uid() = merchant_id );
 
--- Public (Customers) need to view THEIR own card.
--- We can allow select based on device_id? No, relies on client sending correct ID.
--- We'll allow public Select/Insert, but logic is handled via secure functions for Stamps.
+-- Public view/insert for customers
 create policy "Public view cards"
   on customer_cards for select
   using ( true );
 
-create policy "Public insert cards" -- When a new customer scans QR
+create policy "Public insert cards" 
   on customer_cards for insert
   with check ( true ); 
 
 
--- 5. TRANSACTIONS
+-- 6. TRANSACTIONS
 create table public.transactions (
   id uuid default uuid_generate_v4() primary key,
   card_id uuid references public.customer_cards(id) not null,
   merchant_id uuid references public.profiles(id) not null,
   type text not null check (type in ('stamp', 'redeem')), 
-  staff_pin_used_id uuid references public.staff_pins(id), -- Nullable if we don't link exact pin row
+  staff_pin_used_id uuid references public.staff_pins(id),
   created_at timestamptz default now()
 );
 
@@ -134,10 +158,10 @@ create policy "Merchants view transactions"
   using ( auth.uid() = merchant_id );
 
 
--- 6. SECURE FUNCTIONS
+-- 7. SECURE FUNCTIONS
 
 -- Function to Add Stamp (Verifies PIN)
--- Returns: boolean success or raises error
+-- Returns: json success or raises error
 create or replace function add_stamp(
   p_merchant_id uuid,
   p_customer_device_id text,
@@ -194,13 +218,16 @@ begin
 end;
 $$;
 
--- 7. STORAGE BUCKETS
--- We assume a bucket named 'logos' exists. If not, it should be created via Dashboard or SQL.
--- The following SQL can be used to create the bucket and policies:
+
+-- 8. STORAGE BUCKETS
+-- Run this in the SQL Editor to initialize storage buckets and policies
+-- Note: Buckets creation via SQL might require extensions or dashboard setup.
 /*
 insert into storage.buckets (id, name, public) values ('logos', 'logos', true);
+insert into storage.buckets (id, name, public) values ('card-backgrounds', 'card-backgrounds', true);
 
-create policy "Public Access"
+-- Policies for 'logos'
+create policy "Public Access Logos"
   on storage.objects for select
   using ( bucket_id = 'logos' );
 
@@ -215,4 +242,21 @@ create policy "Users can update their own logos"
 create policy "Users can delete their own logos"
   on storage.objects for delete
   using ( bucket_id = 'logos' and auth.uid()::text = (storage.foldername(name))[1] );
+
+-- Policies for 'card-backgrounds'
+create policy "Public Access Backgrounds"
+  on storage.objects for select
+  using ( bucket_id = 'card-backgrounds' );
+
+create policy "Authenticated users can upload backgrounds"
+  on storage.objects for insert
+  with check ( bucket_id = 'card-backgrounds' and auth.role() = 'authenticated' );
+
+create policy "Users can update their own backgrounds"
+  on storage.objects for update
+  with check ( bucket_id = 'card-backgrounds' and auth.uid()::text = (storage.foldername(name))[1] );
+
+create policy "Users can delete their own backgrounds"
+  on storage.objects for delete
+  using ( bucket_id = 'card-backgrounds' and auth.uid()::text = (storage.foldername(name))[1] );
 */
